@@ -20,13 +20,12 @@ function card(p){
 }
 let campaignTimer;
 function home(){
-  page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div><figure class="hero-visual"><img id="campaign" fetchpriority="high" width="1050" height="1400" sizes="(max-width: 540px) 100vw, 54vw" srcset="/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w" src="/assets/winter-desktop.webp" alt="Olive quarter-zip worn outdoors"><img class="indoor-slide" src="/assets/winter-look-small.webp" alt="Olive quarter-zip worn indoors" aria-hidden="true" fetchpriority="low"><figcaption><span id="slide-title">The olive quarter-zip</span><span class="campaign-controls"><button id="pause-look" aria-label="Pause slideshow">Ⅱ</button><button id="next-look" aria-label="Show next campaign photo"></button></span></figcaption></figure></section>
+  page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div><figure class="hero-visual"><img id="campaign" fetchpriority="high" width="1050" height="1400" sizes="(max-width: 540px) 100vw, 54vw" srcset="/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w" src="/assets/winter-desktop.webp" alt="Olive quarter-zip worn outdoors"><img class="indoor-slide" src="/assets/winter-look-small.webp" alt="Olive quarter-zip worn indoors" aria-hidden="true" fetchpriority="low"><figcaption><span id="slide-title">The olive quarter-zip</span><span class="campaign-controls"><button id="next-look" aria-label="Show next campaign photo"></button></span></figcaption></figure></section>
     <section class="wrap section"><div class="section-head"><div><p class="kicker">ASTRE selections</p><h2>Shop the Collection</h2></div><a class="underline" href="#shop">View all pieces</a></div><div class="grid" id="home-catalog">${store?.products.slice(0,6).map(card).join('') || (store ? '<p>The collection will be available soon.</p>' : catalogError ? '<p>The collection is temporarily unavailable.</p>' : '<p>Loading the collection…</p>')}</div></section>
     <section class="editorial"><img src="/assets/polo-small.webp" alt="ASTRE black Signature Polo campaign" loading="lazy"><div><p class="kicker">Signature Polos</p><h2>The original polo.</h2><p>ASTRE began with the polo. See the textured black style that opened our first collection.</p><a class="underline" href="#lookbook/polo">View the campaign</a></div></section>`;
   const figure = page.querySelector('.hero-visual');
   const outdoor = $('#campaign'), indoor = figure.querySelector('.indoor-slide');
-  const pause = $('#pause-look');
-  let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function nextPhoto() {
     const showIndoor = !figure.classList.contains('show-indoor');
     const target = showIndoor ? indoor : outdoor;
@@ -38,11 +37,8 @@ function home(){
   }
   function schedule() {
     clearInterval(campaignTimer);
-    pause.textContent = paused ? '▷' : 'Ⅱ';
-    pause.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow');
     if (!paused) campaignTimer = setInterval(() => { if (!document.hidden) nextPhoto(); }, 6000);
   }
-  pause.onclick = () => { paused = !paused; schedule(); };
   $('#next-look').onclick = () => { nextPhoto(); schedule(); };
   schedule();
 }
