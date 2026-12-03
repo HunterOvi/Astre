@@ -4,23 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#141711"><meta name="description" content="Explore ASTRE's winter knitwear and signature polos.">
   <title>ASTRE | Fashion with Details</title>
-  <script>
-    if (!location.hash || location.hash === '#home') {
-      let hint = '/assets/winter-desktop.webp';
-      try { hint = sessionStorage.getItem('astre-cover') ?? hint; } catch {}
-      if (/^\/assets\/[a-z0-9-]+\.(webp|jpg)$/.test(hint) || hint.startsWith('/api/store?action=photo&id=')) {
-        const link = document.createElement('link');
-        link.rel = 'preload'; link.as = 'image'; link.fetchPriority = 'high';
-        if (hint === '/assets/winter-desktop.webp') {
-          link.imageSrcset = '/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w';
-          link.imageSizes = '(max-width:540px) 100vw,54vw';
-        }
-        link.href = hint;
-        document.head.append(link);
-      }
-      window.astreCover = fetch('/api/store?action=cover').then(r => r.ok ? r.json() : null).catch(() => null);
-    }
-  </script>
+  <!-- campaign-preload -->
   <script>window.astreCatalogRequest = fetch('/api/store?action=catalog',{cache:'no-store'}).catch(() => null);</script>
   <link rel="stylesheet" href="/style.css"><script defer src="/shared.js"></script><script defer src="/shop.js"></script>
 </head>

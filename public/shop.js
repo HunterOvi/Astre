@@ -23,24 +23,43 @@ function home(){
   const media = store?.settings.media;
   const slides = media?.hero || [];
   const feature = media?.editorial[0];
+  const originals = {
+    '/assets/winter-desktop.webp': '/assets/winter-campaign.jpg',
+    '/assets/winter-look-small.webp': '/assets/winter-look.webp'
+  };
+  const firstCover = document.getElementById('initial-cover');
+  const preservePreview = slides.length && firstCover?.querySelector('img')?.getAttribute('src') === (originals[slides[0].image] || slides[0].image);
   const pictures = slides.map(({image,caption},i) => `<img class="campaign-slide" aria-hidden="${i!==0}"
-    src="${h(image)}" alt="${h(caption || 'Campaign photo')}" fetchpriority="${i===0?'high':'low'}" loading="${i<2?'eager':'lazy'}"
-    ${image==='/assets/winter-desktop.webp'?'srcset="/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w" sizes="(max-width:540px) 100vw,54vw"':''}>`).join('');
+    ${i === 0 ? 'src' : 'data-src'}="${h(originals[image] || image)}" alt="${h(caption || 'Campaign photo')}"
+    fetchpriority="${i===0?'high':'low'}">`).join('');
   page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div>${slides.length ? `<figure class="hero-visual">${pictures}<figcaption><span id="slide-title">${h(slides[0].caption)}</span>${slides.length>1?'<button id="next-look" aria-label="Show next campaign photo"></button>':''}</figcaption></figure>` : media ? '' : '<figure class="hero-visual" aria-hidden="true"></figure>'}</section>
     <section class="wrap section"><div class="section-head"><div><p class="kicker">ASTRE selections</p><h2>Shop the Collection</h2></div><a class="underline" href="#shop">View all pieces</a></div><div class="grid" id="home-catalog">${store?.products.slice(0,6).map(card).join('') || (store ? '<p>The collection will be available soon.</p>' : catalogError ? '<p>The collection is temporarily unavailable.</p>' : '<p>Loading the collection…</p>')}</div></section>
     <section class="editorial">${feature ? `<img src="${h(feature.image)}" alt="${h(feature.caption)}" loading="lazy">` : ''}<div><p class="kicker">Signature Polos</p><h2>The original polo.</h2><p>ASTRE began with the polo. See the textured black style that opened our first collection.</p><a class="underline" href="#lookbook/polo">View the campaign</a></div></section>`;
+  if (preservePreview) {
+    const figure = page.querySelector('.hero-visual');
+    figure.style.backgroundImage = firstCover.style.backgroundImage;
+    figure.style.backgroundSize = 'cover';
+    figure.style.backgroundPosition = '50% 58%';
+  }
   if (slides.length < 2) return;
   let current = 0;
   const images = page.querySelectorAll('.campaign-slide');
+  const prepareNext = () => {
+    const next = images[(current + 1) % slides.length];
+    if (!next.src && next.isConnected) next.src = next.dataset.src;
+  };
+  if (images[0].complete) prepareNext();
+  else images[0].addEventListener('load',prepareNext,{once:true});
   const paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function nextPhoto() {
     const next = (current + 1) % slides.length;
-    images[next].loading = 'eager';
+    if (!images[next].src) images[next].src = images[next].dataset.src;
     if (!images[next].complete || !images[next].naturalWidth) return;
     images[current].setAttribute('aria-hidden','true');
     images[next].setAttribute('aria-hidden','false');
     $('#slide-title').textContent = slides[next].caption;
     current = next;
+    prepareNext();
   }
   function schedule() {
     clearInterval(campaignTimer);
@@ -166,28 +185,13 @@ page.addEventListener('click',e=>{
 });
 let catalogError = false;
 window.addEventListener('hashchange',route);
-if (window.astreCover && (!location.hash || location.hash === '#home')) {
-  countBag();
-  window.astreCover.then(photo => {
-    const figure = $('#initial-cover');
-    if (!figure || !photo?.image) return;
-    const image = new Image();
-    image.fetchPriority = 'high';
-    if (photo.image === '/assets/winter-desktop.webp') {
-      image.sizes = '(max-width:540px) 100vw,54vw';
-      image.srcset = '/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w';
-    }
-    image.alt = photo.caption || 'Campaign photo';
-    image.src = photo.image;
-    figure.append(image);
-  });
-} else route();
+if ((!location.hash || location.hash === '#home') && $('#initial-cover')) countBag();
+else route();
 (async()=>{
   try {
     const earlyResponse = await window.astreCatalogRequest;
     store=earlyResponse?.ok ? await earlyResponse.json() : await api('catalog');
     delete window.astreCatalogRequest;
-    try { sessionStorage.setItem('astre-cover',store.settings.media.hero[0]?.image || ''); } catch {}
     $('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';
     route();
   } catch {
