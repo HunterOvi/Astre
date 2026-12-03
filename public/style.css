@@ -99,15 +99,9 @@ h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:var(--sans);font-weight:400;line
 }
 
 .hero .btn {padding-inline:24px;justify-content:center}
-.hero-visual figcaption #next-look {width:auto;min-height:44px;padding-inline:16px;border-radius:4px;font:600 15px/1.2 var(--sans)}
-.mast nav {gap:clamp(16px,2.3vw,36px)}
-.mast nav a:not(.logo),footer div a {font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.015em;color:#fffdf5}
-.mast nav a:not(.logo) {position:relative;text-decoration:none}
-.mast nav a::after {content:"";position:absolute;inset:auto 0 4px;height:2px;background:#c5ae7b;transform:scaleX(0);transform-origin:left;transition:transform .2s ease}
-.mast nav a:is(:hover,:focus-visible,[aria-current])::after {transform:scaleX(1)}
-@media(max-width:600px){
-  body:not(.admin-body) .mast {height:auto;grid-template-columns:1fr auto;padding:8px 5% 0}
-  .mast:has(nav) .logo {grid-column:1;grid-row:1;justify-self:start}
-  .mast:has(nav) .bag-link {grid-column:2;grid-row:1}
-  .mast nav {grid-column:1/-1;grid-row:2;gap:28px}
-}
+footer div a {font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.015em;color:#fffdf5}
+.mast nav a:not(.logo) {font-size:clamp(14px,1.3vw,16px);font-weight:500}
+@media(max-width:370px){.mast:has(nav) .logo img{width:88px}.mast nav{gap:7px}}
+.hero-visual figcaption #next-look {width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#202820cc;border:1px solid #fff9;color:#fffdf5}
+#next-look::before {content:"";width:8px;height:8px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateX(-2px) rotate(45deg)}
+@media(hover:hover){.hero-visual figcaption #next-look:hover{background:#fffdf5;color:#283024}}
