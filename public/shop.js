@@ -37,7 +37,7 @@ function home(){
   }
   function schedule() {
     clearInterval(campaignTimer);
-    if (!paused) campaignTimer = setInterval(() => { if (!document.hidden) nextPhoto(); }, 6000);
+    if (!paused) campaignTimer = setInterval(() => { if (!document.hidden) nextPhoto(); }, 5000);
   }
   $('#next-look').onclick = () => { nextPhoto(); schedule(); };
   schedule();
