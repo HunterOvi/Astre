@@ -9,3 +9,27 @@ h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:var(--serif);font-weight:400;lin
 @media(max-width:540px){.hero{display:flex;flex-direction:column-reverse}.hero-visual{height:clamp(290px,84vw,400px)}.hero-copy{padding:27px 5% 32px}.hero h1{margin:10px 0;font-size:46px}.hero h1 br{display:none}.hero-copy p{max-width:44ch}.hero .btn{margin-top:18px}.hero-visual figcaption{padding:32px 16px 12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 13px}.card-info h3{font-size:22px}.editorial{grid-template-columns:1fr}.editorial>div{padding:32px 5%}.admin-grid{grid-template-columns:1fr}.cart-item{grid-template-columns:56px 1fr}.cart-item img{width:56px;height:76px}.cart-item>strong{grid-column:2}.section-head{gap:10px}.section-head .underline{font-size:12px}.kicker{font-size:10px}.filters{align-items:stretch}.filters .field{flex:1 1 45%}.mast nav{gap:8px}.mast .bag-link{gap:5px}.bag-icon{display:none}.section{padding-block:36px}.panel{padding:14px}.order-box{padding:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media(min-width:761px){.hero-copy h1{font-size:clamp(68px,7.2vw,116px)}}
+
+@font-face{font-family:Instrument Serif;src:url('/assets/instrument.woff2') format('woff2');font-display:swap}
+:root{--serif:'Instrument Serif',Georgia,serif}
+.hero-copy{background:linear-gradient(125deg,#f2efe4,#e6e8da)}
+.hero h1{letter-spacing:-.025em;line-height:.88}
+.hero h1 em{font-synthesis:style}
+.hero .kicker{letter-spacing:.22em}
+.btn,.choice{border-radius:2px;transition:background-color .22s,color .22s,border-color .22s,transform .22s}
+.btn{background:#303b2e;border-color:#303b2e;font-size:12px;letter-spacing:.095em;padding-inline:23px}
+.btn:hover:not(:disabled){background:#465340;transform:translateY(-2px)}
+.btn.light:hover:not(:disabled){background:#e9ece2;color:var(--ink)}
+.choice:hover:not(:disabled){border-color:#576450;background:#e9ece2;color:#252c23}
+.choice[aria-pressed=true]:hover{background:var(--ink);color:white}
+.underline{transition:color .2s;text-underline-offset:5px}
+.underline:hover{color:#798665}
+.hero-visual figcaption button{transition:background-color .2s,border-color .2s}
+.hero-visual figcaption button:hover{background:#fff;color:#263021}
+@media(prefers-reduced-motion:no-preference){
+#page:not([data-animated]) .hero-copy>*{animation:astre-rise .55s cubic-bezier(.2,.75,.3,1) both}
+.hero-copy>*:nth-child(2){animation-delay:45ms!important}
+.hero-copy>*:nth-child(3){animation-delay:90ms!important}
+.hero-copy>*:nth-child(4){animation-delay:135ms!important}
+@keyframes astre-rise{from{transform:translateY(11px)}to{transform:translateY(0)}}
+}

@@ -19,11 +19,11 @@ function card(p){
   return `<article class="card" data-card="${h(p.id)}"><a class="card-image" href="${href}"><img src="${h(p.image)}" loading="lazy" alt="${h(p.name)}"></a><div class="card-info"><p class="meta">${h(p.category)}</p><h3><a href="${href}">${h(p.name)}</a></h3><p class="price">${money(p.price)}</p><div class="swatches">${cs.map(c=>tone[c.toLowerCase()] ? `<button class="swatch" style="--sw:${tone[c.toLowerCase()]}" data-swatch="${h(c)}" aria-label="${h(c)}" title="${h(c)}" aria-pressed="${c===current}"></button>` : `<button class="choice" data-swatch="${h(c)}" aria-pressed="${c===current}">${h(c)}</button>`).join('')}</div></div></article>`;
 }
 function home(){
-  page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear <span aria-hidden="true">↗</span></a></div><figure class="hero-visual"><img id="campaign" fetchpriority="high" src="/assets/winter-campaign.jpg" alt="The olive quarter-zip worn outdoors"><figcaption><span id="slide-title">The olive quarter-zip</span><button id="next-look" aria-label="Show next campaign photo">→</button></figcaption></figure></section>
-    <section class="wrap section"><div class="section-head"><div><p class="kicker">ASTRE selections</p><h2>Collection edit</h2></div><a class="underline" href="#shop">View all pieces ↗</a></div><div class="grid">${store.products.slice(0,6).map(card).join('') || '<p>The collection will be available soon.</p>'}</div></section>
-    <section class="editorial"><img src="/assets/polo.webp" alt="ASTRE black Signature Polo campaign" loading="lazy"><div><p class="kicker">Signature Polos</p><h2>The original polo.</h2><p>ASTRE began with the polo. See the textured black style that opened our first collection.</p><a class="underline" href="#lookbook/polo">View the campaign ↗</a></div></section>`;
+  page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear <span aria-hidden="true">↗</span></a></div><figure class="hero-visual"><img id="campaign" fetchpriority="high" width="1050" height="1400" srcset="/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w" sizes="(max-width: 540px) 100vw, 54vw" src="/assets/winter-desktop.webp" alt="The olive quarter-zip worn outdoors"><figcaption><span id="slide-title">The olive quarter-zip</span><button id="next-look" aria-label="Show next campaign photo">→</button></figcaption></figure></section>
+    <section class="wrap section"><div class="section-head"><div><p class="kicker">ASTRE selections</p><h2>Collection edit</h2></div><a class="underline" href="#shop">View all pieces ↗</a></div><div class="grid" id="home-catalog">${store?.products.slice(0,6).map(card).join('') || (store ? '<p>The collection will be available soon.</p>' : catalogError ? '<p>The collection is temporarily unavailable.</p>' : '<p>Loading the collection…</p>')}</div></section>
+    <section class="editorial"><img src="/assets/polo-small.webp" alt="ASTRE black Signature Polo campaign" loading="lazy"><div><p class="kicker">Signature Polos</p><h2>The original polo.</h2><p>ASTRE began with the polo. See the textured black style that opened our first collection.</p><a class="underline" href="#lookbook/polo">View the campaign ↗</a></div></section>`;
   slide=0;
-  $('#next-look').onclick=()=>{slide=1-slide;$('#campaign').src=slide?'/assets/winter-look.webp':'/assets/winter-campaign.jpg';$('#campaign').alt=slide?'Olive quarter-zip worn indoors':'Olive quarter-zip worn outdoors';$('#slide-title').textContent=slide?'The quarter-zip, indoors':'The olive quarter-zip';};
+  $('#next-look').onclick=()=>{slide=1-slide;const image=$('#campaign');if(slide){image.removeAttribute('srcset');image.src='/assets/winter-look-small.webp';}else{image.srcset='/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w';image.src='/assets/winter-desktop.webp';}$('#campaign').alt=slide?'Olive quarter-zip worn indoors':'Olive quarter-zip worn outdoors';$('#slide-title').textContent=slide?'The quarter-zip, indoors':'The olive quarter-zip';};
 }
 function option(value,cur){return `<option value="${h(value)}" ${value===cur?'selected':''}>${h(value)}</option>`;}
 function shop(route){
@@ -42,7 +42,7 @@ function shop(route){
   refresh();
 }
 function lookbook(polo){
-  page.innerHTML=`<section class="wrap section stack"><p class="kicker">ASTRE campaigns</p><h1 class="page-title">The lookbook</h1><div class="layout"><article class="look-entry"><img class="look-photo" src="/assets/winter-look.webp" alt="Olive quarter-zip with black trousers"><h2>Winter layers</h2><a class="underline" href="#shop/winter">Browse winter knitwear ↗</a></article><article class="look-entry" id="polo-campaign"><img class="look-photo" src="/assets/polo-look.webp" alt="Black ASTRE polo campaign"><h2>Signature Polos</h2><a class="underline" href="#shop/polos">Browse polos ↗</a></article></div></section>`;
+  page.innerHTML=`<section class="wrap section stack"><p class="kicker">ASTRE campaigns</p><h1 class="page-title">The lookbook</h1><div class="layout"><article class="look-entry"><img class="look-photo" loading="lazy" src="/assets/winter-look-small.webp" alt="Olive quarter-zip with black trousers"><h2>Winter layers</h2><a class="underline" href="#shop/winter">Browse winter knitwear ↗</a></article><article class="look-entry" id="polo-campaign"><img class="look-photo" src="/assets/polo-look.webp" alt="Black ASTRE polo campaign"><h2>Signature Polos</h2><a class="underline" href="#shop/polos">Browse polos ↗</a></article></div></section>`;
   if(polo) requestAnimationFrame(()=>$('#polo-campaign')?.scrollIntoView());
 }
 function product(id,initialColor){
@@ -108,7 +108,11 @@ function route(){
   const r=location.hash.slice(1)||'home';let parts;
   try{parts=r.split('/').map(decodeURIComponent);}catch{parts=['home'];}
   if(r!==lastRoute){activeColor='';activeSize='';altView=false;}
-  if(parts[0]==='shop')shop(r);
+  if(!store && ['shop','product','bag','checkout'].includes(parts[0])) {
+    if(catalogError) empty('Collection temporarily unavailable','Please reload the page to try again.','#home','Back to the campaign');
+    else page.innerHTML='<section class="wrap section" role="status">Loading the collection…</section>';
+  }
+  else if(parts[0]==='shop')shop(r);
   else if(parts[0]==='product')product(parts[1],parts[2]);
   else if(parts[0]==='bag')cart();
   else if(parts[0]==='checkout')checkoutPage();
@@ -125,5 +129,20 @@ page.addEventListener('click',e=>{
   cardEl.querySelectorAll('a').forEach(a=>a.href='#product/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(c));
   cardEl.querySelectorAll('[data-swatch]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
 });
-(async()=>{try{store=await api('catalog');$('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';route();window.addEventListener('hashchange',route);}
-catch(err){page.innerHTML='<section class="wrap section stack"><h1 class="page-title">Store unavailable</h1><p>'+h(err.message)+'</p><button class="btn" onclick="location.reload()">Try again</button></section>';}})();
+let catalogError = false;
+window.addEventListener('hashchange',route);
+route();
+(async()=>{
+  try {
+    store=await api('catalog');
+    $('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';
+    const grid=$('#home-catalog');
+    if(grid) grid.innerHTML=store.products.slice(0,6).map(card).join('') || '<p>The collection will be available soon.</p>';
+    else if(!lastRoute.startsWith('lookbook')) route();
+  } catch {
+    catalogError=true;
+    const grid=$('#home-catalog');
+    if(grid) grid.textContent='The collection is temporarily unavailable.';
+    else if(!lastRoute.startsWith('lookbook')) route();
+  }
+})();
