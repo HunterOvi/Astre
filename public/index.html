@@ -4,6 +4,23 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#141711"><meta name="description" content="Explore ASTRE's winter knitwear and signature polos.">
   <title>ASTRE | Fashion with Details</title>
+  <script>
+    if (!location.hash || location.hash === '#home') {
+      let hint = '/assets/winter-desktop.webp';
+      try { hint = sessionStorage.getItem('astre-cover') ?? hint; } catch {}
+      if (/^\/assets\/[a-z0-9-]+\.(webp|jpg)$/.test(hint) || hint.startsWith('/api/store?action=photo&id=')) {
+        const link = document.createElement('link');
+        link.rel = 'preload'; link.as = 'image'; link.fetchPriority = 'high';
+        if (hint === '/assets/winter-desktop.webp') {
+          link.imageSrcset = '/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w';
+          link.imageSizes = '(max-width:540px) 100vw,54vw';
+        }
+        link.href = hint;
+        document.head.append(link);
+      }
+      window.astreCover = fetch('/api/store?action=cover').then(r => r.ok ? r.json() : null).catch(() => null);
+    }
+  </script>
   <script>window.astreCatalogRequest = fetch('/api/store?action=catalog',{cache:'no-store'}).catch(() => null);</script>
   <link rel="stylesheet" href="/style.css"><script defer src="/shared.js"></script><script defer src="/shop.js"></script>
 </head>
@@ -14,7 +31,7 @@
   <a class="logo" href="#home" aria-label="ASTRE home"><img src="/assets/logo-thumb.webp" alt="ASTRE"></a>
   <a class="bag-link" href="#bag"><i class="bag-icon" aria-hidden="true"></i>Bag <span id="bag-count">0</span></a>
 </header>
-<main id="page" tabindex="-1"><section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div><figure class="hero-visual" aria-hidden="true"></figure></section></main>
+<main id="page" tabindex="-1"><section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div><figure class="hero-visual" id="initial-cover"></figure></section></main>
 <noscript>Enable JavaScript to browse the ASTRE store.</noscript>
 <div id="toast" role="status"></div>
 <footer><a href="#home" class="footer-brand">ASTRE</a><div><a href="#shop">Shop</a><a href="#lookbook">Lookbook</a></div><small id="mode">Fashion with Details</small><div style="flex-basis:100%;display:block;border-top:1px solid #515648;padding-top:16px;color:#dddfd3;font-size:14px;line-height:1.6"><p>© 2026 Mehedi Hasan Ovi. All rights reserved.</p><p>Designed and developed by Mehedi Hasan Ovi.</p></div></footer>

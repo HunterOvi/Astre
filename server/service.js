@@ -172,6 +172,11 @@ export async function handle(req,res,db,config) {
       res.writeHead(200,{'Content-Type':row.mime,'Cache-Control':'public,max-age=31536000,immutable','X-Content-Type-Options':'nosniff'});
       return res.end(Buffer.from(row.data));
     }
+    if(req.method==='GET' && action==='cover') {
+      const [row] = await query("select media->'hero'->0 as cover from astre.settings where id=1");
+      res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'public,max-age=0,must-revalidate','Vercel-CDN-Cache-Control':'public,s-maxage=10'});
+      return res.end(JSON.stringify(row?.cover || null));
+    }
     if(req.method==='GET' && action==='catalog') return reply(res,200,{...await catalog(query,false),demo:!config.live});
     const b=req.method==='POST' ? await readBody(req) : {};
     const ip=config.live ? String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0] : 'local';

@@ -166,16 +166,33 @@ page.addEventListener('click',e=>{
 });
 let catalogError = false;
 window.addEventListener('hashchange',route);
-route();
+if (window.astreCover && (!location.hash || location.hash === '#home')) {
+  countBag();
+  window.astreCover.then(photo => {
+    const figure = $('#initial-cover');
+    if (!figure || !photo?.image) return;
+    const image = new Image();
+    image.fetchPriority = 'high';
+    if (photo.image === '/assets/winter-desktop.webp') {
+      image.sizes = '(max-width:540px) 100vw,54vw';
+      image.srcset = '/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w';
+    }
+    image.alt = photo.caption || 'Campaign photo';
+    image.src = photo.image;
+    figure.append(image);
+  });
+} else route();
 (async()=>{
   try {
     const earlyResponse = await window.astreCatalogRequest;
     store=earlyResponse?.ok ? await earlyResponse.json() : await api('catalog');
     delete window.astreCatalogRequest;
+    try { sessionStorage.setItem('astre-cover',store.settings.media.hero[0]?.image || ''); } catch {}
     $('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';
     route();
   } catch {
     catalogError=true;
+    if ($('#initial-cover')) home();
     const grid=$('#home-catalog');
     if(grid) grid.textContent='The collection is temporarily unavailable.';
     else if(lastRoute.startsWith('lookbook')) empty('Campaigns unavailable','Please refresh to try again.','#home','Back to home');
