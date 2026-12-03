@@ -10,3 +10,9 @@ async function api(action, body) {
   if(!response.ok) throw Object.assign(new Error(data.error || 'Request failed.'),{status:response.status});
   return data;
 }
+
+// Custom uploads keep their original URL. Built-in product photos have compact previews.
+function previewPhoto(path) {
+  return /^\/assets\/(black|charcoal|cream|navy|olive|polo)\.webp$/.test(path)
+    ? path.replace('.webp','-thumb.webp') : path;
+}

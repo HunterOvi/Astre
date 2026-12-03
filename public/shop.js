@@ -16,7 +16,7 @@ function colors(p){return [...new Set(p.variants.map(v=>v.color))].sort((a,b)=>N
 const tone={cream:'#dfd4b9',charcoal:'#5d5a55',black:'#222421',olive:'#666d49',navy:'#282d37',white:'#fafafa',blue:'#566e87',brown:'#815e45',red:'#9b4643'};
 function card(p){
   const cs=colors(p), current=cs[0], href='#product/'+encodeURIComponent(p.id);
-  return `<article class="card" data-card="${h(p.id)}"><a class="card-image" href="${href}"><img src="${h(p.image)}" loading="lazy" alt="${h(p.name)}"></a><div class="card-info"><p class="meta">${h(p.category)}</p><h3><a href="${href}">${h(p.name)}</a></h3><p class="price">${money(p.price)}</p><div class="swatches">${cs.map(c=>tone[c.toLowerCase()] ? `<button class="swatch" style="--sw:${tone[c.toLowerCase()]}" data-swatch="${h(c)}" aria-label="${h(c)}" title="${h(c)}" aria-pressed="${c===current}"></button>` : `<button class="choice" data-swatch="${h(c)}" aria-pressed="${c===current}">${h(c)}</button>`).join('')}</div></div></article>`;
+  return `<article class="card" data-card="${h(p.id)}"><a class="card-image" href="${href}"><img src="${h(previewPhoto(p.image))}" decoding="async" loading="lazy" alt="${h(p.name)}"></a><div class="card-info"><p class="meta">${h(p.category)}</p><h3><a href="${href}">${h(p.name)}</a></h3><p class="price">${money(p.price)}</p><div class="swatches">${cs.map(c=>tone[c.toLowerCase()] ? `<button class="swatch" style="--sw:${tone[c.toLowerCase()]}" data-swatch="${h(c)}" aria-label="${h(c)}" title="${h(c)}" aria-pressed="${c===current}"></button>` : `<button class="choice" data-swatch="${h(c)}" aria-pressed="${c===current}">${h(c)}</button>`).join('')}</div></div></article>`;
 }
 let campaignTimer;
 function home(){
@@ -79,7 +79,9 @@ function product(id,initialColor){
   if(!cs.includes(activeColor))activeColor=cs.includes(initialColor)?initialColor:cs[0];
   const variants=p.variants.filter(v=>v.color===activeColor),selected=variants.find(v=>v.size===activeSize);
   const img=variants[0]?.image||p.image;
-  page.innerHTML=`<section class="wrap section"><a class="back" href="#shop">Back to shop</a><div class="layout"><div><img class="product-photo" src="${h(altView&&p.extra?p.extra:img)}" alt="${h(p.name)}"><div class="thumbs">${[img,p.extra].filter(Boolean).map((v,i)=>`<button data-preview="${i}" aria-label="${i?'View campaign photo':'View product photo'}" aria-pressed="${Boolean(i)===altView}"><img src="${h(v)}" alt=""></button>`).join('')}</div></div>
+  const displayedPhoto = altView && p.extra ? p.extra : img;
+  const preview = previewPhoto(displayedPhoto);
+  page.innerHTML=`<section class="wrap section"><a class="back" href="#shop">Back to shop</a><div class="layout"><div><img class="product-photo" src="${h(displayedPhoto)}" fetchpriority="high" ${preview!==displayedPhoto ? `srcset="${h(preview)} 480w, ${h(displayedPhoto)} ${displayedPhoto.endsWith("/olive.webp")?1086:displayedPhoto.endsWith("/polo.webp")?1085:1199}w" sizes="(max-width:760px) 92vw, 46vw"` : ''} alt="${h(p.name)}"><div class="thumbs">${[img,p.extra].filter(Boolean).map((v,i)=>`<button data-preview="${i}" aria-label="${i?'View campaign photo':'View product photo'}" aria-pressed="${Boolean(i)===altView}"><img src="${h(previewPhoto(v))}" alt=""></button>`).join('')}</div></div>
     <div class="product-info"><span class="kicker">${h(p.collection)}</span><h1>${h(p.name)}</h1><p class="price">${money(p.price)}</p><p>${h(p.description)}</p>
     <div><p class="meta">Color</p><div class="sizes">${cs.map(c=>`<button class="choice" data-color="${h(c)}" aria-pressed="${c===activeColor}">${h(c)}</button>`).join('')}</div></div>
     <div><p class="meta">Size</p><div class="sizes">${variants.map(v=>`<button class="choice" data-size="${h(v.size)}" aria-pressed="${v.size===activeSize}" ${v.stock===0?'disabled':''}>${h(v.size)}${v.stock===0?' · sold out':''}</button>`).join('')}</div></div>
@@ -102,7 +104,7 @@ function subtotal(lines){return lines.reduce((n,{i,p})=>n+i.qty*(p?.price||0),0)
 function cart(){
   if(!bag.length)return empty('Your bag is empty','Explore the winter collection to find your first piece.','#shop','Browse the collection');
   const lines=bagLines();
-  page.innerHTML=`<section class="wrap section stack"><p class="kicker">ASTRE</p><h1 class="page-title">Your bag</h1><div class="layout"><div>${lines.map(({i,p,v})=>`<article class="cart-item">${v?`<img src="${h(v.image)}" alt="">`:'<span></span>'}<div><strong>${h(p?.name||'Unavailable piece')}</strong><p class="small">${v?h(v.color)+' / '+h(v.size):'Remove to continue'}</p>${v&&v.stock<i.qty?`<p class="error">Available quantity: ${v.stock}</p>`:''}<div class="actions qty"><button data-minus="${h(i.id)}" aria-label="Decrease quantity">−</button><span>${i.qty}</span><button data-plus="${h(i.id)}" aria-label="Increase quantity" ${!v||i.qty>=Math.min(v.stock,20)?'disabled':''}>+</button><button class="underline" data-remove="${h(i.id)}">Remove</button></div></div><strong>${money((p?.price||0)*i.qty)}</strong></article>`).join('')}</div>
+  page.innerHTML=`<section class="wrap section stack"><p class="kicker">ASTRE</p><h1 class="page-title">Your bag</h1><div class="layout"><div>${lines.map(({i,p,v})=>`<article class="cart-item">${v?`<img src="${h(previewPhoto(v.image))}" alt="">`:'<span></span>'}<div><strong>${h(p?.name||'Unavailable piece')}</strong><p class="small">${v?h(v.color)+' / '+h(v.size):'Remove to continue'}</p>${v&&v.stock<i.qty?`<p class="error">Available quantity: ${v.stock}</p>`:''}<div class="actions qty"><button data-minus="${h(i.id)}" aria-label="Decrease quantity">−</button><span>${i.qty}</span><button data-plus="${h(i.id)}" aria-label="Increase quantity" ${!v||i.qty>=Math.min(v.stock,20)?'disabled':''}>+</button><button class="underline" data-remove="${h(i.id)}">Remove</button></div></div><strong>${money((p?.price||0)*i.qty)}</strong></article>`).join('')}</div>
     <aside class="order-box stack"><h3>Bag summary</h3><div class="summary-line"><span>Subtotal</span><strong>${money(subtotal(lines))}</strong></div><small>Delivery is calculated at checkout.</small>${valid(lines)?'<a class="btn" href="#checkout">Continue to checkout</a>':'<p class="error">Update your bag to continue.</p>'}</aside></div></section>`;
   for(const b of page.querySelectorAll('[data-minus],[data-plus],[data-remove]')) b.onclick=()=>{const id=b.dataset.minus||b.dataset.plus||b.dataset.remove;const line=bag.find(i=>i.id===id);
     if(b.dataset.remove)line.qty=0;else line.qty+=b.dataset.plus?1:-1;bag=bag.filter(i=>i.qty>0);saveBag();cart();};
@@ -157,7 +159,7 @@ function route(){
 page.addEventListener('click',e=>{
   const button=e.target.closest('[data-swatch]');if(!button)return;
   const cardEl=button.closest('[data-card]'),p=store.products.find(p=>p.id===cardEl.dataset.card),c=button.dataset.swatch;
-  cardEl.querySelector('img').src=p.variants.find(v=>v.color===c).image;
+  cardEl.querySelector('img').src=previewPhoto(p.variants.find(v=>v.color===c).image);
   cardEl.querySelector('img').alt=p.name+' in '+c;
   cardEl.querySelectorAll('a').forEach(a=>a.href='#product/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(c));
   cardEl.querySelectorAll('[data-swatch]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
@@ -167,7 +169,9 @@ window.addEventListener('hashchange',route);
 route();
 (async()=>{
   try {
-    store=await api('catalog');
+    const earlyResponse = await window.astreCatalogRequest;
+    store=earlyResponse?.ok ? await earlyResponse.json() : await api('catalog');
+    delete window.astreCatalogRequest;
     $('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';
     route();
   } catch {

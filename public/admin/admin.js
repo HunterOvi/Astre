@@ -3,7 +3,7 @@ const h=escapeHtml, root=$('#admin'), message=$('#message');
 let state, view='Products', draft;
 function say(text,error=false){message.textContent=text;message.className=error?'error':'notice';if(!text)message.className='';}
 async function load(){
-  try{state=await api('admin');$('#logout').hidden=false;render();}
+  try{state=await api('studio');$('#logout').hidden=false;render();}
   catch(e){if(e.status===401){login();return;}say(e.message,true);}
 }
 function login(){state=null;$('#logout').hidden=true;root.innerHTML=`<form id="login" class="login panel stack"><p class="kicker">ASTRE studio</p><h1 class="page-title">Store admin</h1><label class="field">Admin password<input type="password" name="password" required autocomplete="current-password"></label><button class="btn">Sign in</button></form>`;
@@ -23,7 +23,7 @@ function products(){
 function field(label,name,value,extra=''){return `<label class="field">${label}<input name="${name}" value="${h(value)}" ${extra}></label>`;}
 const uploadInput=(key,label)=>`<label class="field">${label}<input type="file" data-upload="${key}" accept="image/jpeg,image/png,image/webp"></label>`;
 function row(v,index){
-  return `<div class="variant" data-variant="${index}">${field('Color','color',v.color,'required maxlength="40" '+(v.id?'readonly':''))}${field('Size','size',v.size,'required maxlength="20" '+(v.id?'readonly':''))}${field('Stock','stock',v.stock,'type="number" required min="0" max="100000"')}${uploadInput(index,'Color photo (optional)')}${v.image?`<img width="45" src="${h(v.image)}" alt="Variant photo"><button type="button" class="underline" data-clear="${index}">Use main photo</button>`:''}${!v.id?`<button type="button" class="underline" data-drop="${index}">Remove row</button>`:''}</div>`;
+  return `<div class="variant" data-variant="${index}">${field('Color','color',v.color,'required maxlength="40" '+(v.id?'readonly':''))}${field('Size','size',v.size,'required maxlength="20" '+(v.id?'readonly':''))}${field('Stock','stock',v.stock,'type="number" required min="0" max="100000"')}${uploadInput(index,'Color photo (optional)')}${v.image?`<img width="45" loading="lazy" src="${h(previewPhoto(v.image))}" alt="Variant photo"><button type="button" class="underline" data-clear="${index}">Use main photo</button>`:''}${!v.id?`<button type="button" class="underline" data-drop="${index}">Remove row</button>`:''}</div>`;
 }
 function sync(form){
   for(const k of ['name','description','category','collection','chart'])draft[k]=form.elements.namedItem(k).value;
@@ -38,7 +38,7 @@ function edit(p){
   space().innerHTML=`<form id="editor" class="panel stack"><div class="section-head"><h2>${p.id?'Edit product':'New product'}</h2><button type="button" class="underline" id="cancel">Back to list</button></div>
     <div class="admin-grid">${field('Product name','name',p.name,'required maxlength="120"')}${field('Price in taka','price',p.price,'type="number" min="0" max="1000000" required')}${field('Category','category',p.category,'list="categories" required maxlength="60"')}<datalist id="categories">${lists('category')}</datalist>${field('Collection','collection',p.collection,'list="collections" required maxlength="60"')}<datalist id="collections">${lists('collection')}</datalist></div>
     <label class="field">Description<textarea name="description" maxlength="2000">${h(p.description)}</textarea></label><label class="field">Size guide and measurements<textarea name="chart" maxlength="2000" placeholder="Include units, e.g. inches, and explain how you measure.">${h(p.chart)}</textarea></label>
-    <div class="admin-grid"><div>${uploadInput('image','Main product photo')}${p.image?`<img width="85" src="${h(p.image)}" alt="Current main photo">`:''}</div><div>${uploadInput('extra','Second photo (optional)')}${p.extra?`<img width="85" src="${h(p.extra)}" alt="Current second photo"><button type="button" class="underline" data-clear="extra">Remove second photo</button>`:''}</div></div>
+    <div class="admin-grid"><div>${uploadInput('image','Main product photo')}${p.image?`<img width="85" loading="lazy" src="${h(previewPhoto(p.image))}" alt="Current main photo">`:''}</div><div>${uploadInput('extra','Second photo (optional)')}${p.extra?`<img width="85" loading="lazy" src="${h(previewPhoto(p.extra))}" alt="Current second photo"><button type="button" class="underline" data-clear="extra">Remove second photo</button>`:''}</div></div>
     <p class="small muted">JPG, PNG or WebP, up to 2 MB per photo. Each color and size has its own stock. A variant uses the main photo until you choose a color photo.</p>
     <h3>Sizes, colors & stock</h3><div>${p.variants.map(row).join('')}</div><button type="button" class="btn light" id="variant-add">Add a size or color</button>
     <label><input type="checkbox" name="published" ${p.published?'checked':''}> Publish in the store</label><button class="btn">Save product</button></form>`;
@@ -84,7 +84,7 @@ function photos() {
     const sections = Object.entries(labels).map(([key,label]) => {
       const list = media[key];
       const rows = list.map((photo,i) => `<div class="stack" data-index="${i}">
-        <img src="${h(photo.image)}" alt="${h(photo.caption)}">
+        <img loading="lazy" src="${h(previewPhoto(photo.image))}" alt="${h(photo.caption)}">
         <label class="field">Caption or photo description<input data-caption maxlength="120" value="${h(photo.caption)}"></label>
         ${uploadInput('replace','Replace photo')}
         <div class="actions">${key==='editorial'?'':`<button type="button" class="choice" data-action="up" ${i===0?'disabled':''}>Move up</button><button type="button" class="choice" data-action="down" ${i===list.length-1?'disabled':''}>Move down</button>`}
@@ -146,10 +146,20 @@ function photos() {
   }
   draw();
 }
-function orders(){
+async function orders(){
+  const target = space();
+  target.innerHTML='<p role="status">Loading orders…</p>';
+  try {
+    const data = await api('orders');
+    if (!target.isConnected || view!=='Orders') return;
+    state.orders=data.orders;
+  } catch(err) {
+    if (target.isConnected) {target.innerHTML='<button class="btn light">Retry orders</button>'; target.querySelector('button').onclick=orders; say(err.message,true);}
+    return;
+  }
   const actions={Placed:['Confirmed','Cancelled'],Confirmed:['Shipped','Cancelled'],Shipped:['Delivered'],Delivered:[],Cancelled:[]};
   space().innerHTML=`<div class="section-head"><h2>Orders</h2><button class="underline" id="refresh">Refresh</button></div><div class="stack">${state.orders.map(o=>`<article class="panel stack"><div class="row"><strong>${h(o.customer)}</strong><strong>${money(o.total)}</strong></div><p class="small">${h(o.id)} · ${h(new Date(o.created_at).toLocaleString())}</p><p>${h(o.phone)}<br>${h(o.address)} · ${o.zone==='inside'?'Inside':'Outside'} Dhaka</p><div>${o.items.map(i=>`<p>${h(i.name)} · ${h(i.color)} / ${h(i.size)} × ${i.qty} — ${money(i.price*i.qty)}</p>`).join('')}<p>Delivery · ${money(o.delivery)}</p></div><strong>${h(o.status)} · COD ${o.paid?'paid':'unpaid'}</strong><div class="actions">${actions[o.status].map(s=>`<button class="choice" data-order="${h(o.id)}" data-status="${s}">${s==='Cancelled'?'Cancel and restock':'Mark '+s.toLowerCase()}</button>`).join('')}${o.status==='Delivered'&&!o.paid?`<button class="btn" data-order="${o.id}" data-status="Delivered" data-paid="yes">Record cash collected</button>`:''}</div></article>`).join('')||'<p>No orders yet.</p>'}</div>`;
-  $('#refresh').onclick=load;
+  $('#refresh').onclick=orders;
   space().querySelectorAll('[data-order]').forEach(b=>b.onclick=async()=>{if(b.dataset.status==='Cancelled'&&!confirm('Cancel this order and return its stock?'))return;
     b.disabled=true;try{await api('order',{id:b.dataset.order,status:b.dataset.status,paid:!!b.dataset.paid});await load();say('Order updated.');}catch(err){say(err.message,true);}finally{b.disabled=false;}});
 }

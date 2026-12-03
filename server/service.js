@@ -55,12 +55,18 @@ async function limit(q,key,max) {
   if (row.count > max) fail(429, 'Too many attempts. Please try again in 15 minutes.');
 }
 async function catalog(q,admin) {
-  const products = await q('select * from astre.products ' + (admin ? '' : 'where published ') + 'order by created_at,id');
-  const variants = await q('select v.* from astre.variants v join astre.products p on p.id=v.product ' +
-    (admin ? '' : 'where p.published ') + 'order by v.color,case v.size when \'XS\' then 1 when \'S\' then 2 when \'M\' then 3 when \'L\' then 4 when \'XL\' then 5 else 6 end,v.size');
-  for (const p of products) p.variants = variants.filter(v => v.product === p.id);
-  const [settings] = await q('select inside_fee,outside_fee,media,media_revision from astre.settings where id=1');
-  return {products,settings};
+  const [catalog] = await q(`select
+    (select coalesce(jsonb_agg(to_jsonb(p) || jsonb_build_object('variants', (
+      select coalesce(jsonb_agg(to_jsonb(v) order by v.color,
+        case v.size when 'XS' then 1 when 'S' then 2 when 'M' then 3 when 'L' then 4 when 'XL' then 5 else 6 end,
+        v.size), '[]'::jsonb)
+      from astre.variants v where v.product=p.id
+    )) order by p.created_at,p.id), '[]'::jsonb)
+    from astre.products p ${admin ? '' : 'where p.published'}) as products,
+    jsonb_build_object('inside_fee',inside_fee,'outside_fee',outside_fee,
+      'media',media,'media_revision',media_revision) as settings
+    from astre.settings where id=1`);
+  return catalog;
 }
 async function saveProduct(q,b) {
   const p = b.product || {};
@@ -182,9 +188,13 @@ export async function handle(req,res,db,config) {
       res.setHeader('Set-Cookie',cookie(token,28800,config.live));
       return reply(res,200,{ok:true});
     }
-    const token=digest(tokenFrom(req));
+    const sessionCookie=tokenFrom(req);
+    if(!sessionCookie) fail(401,'Sign in to manage ASTRE.');
+    const token=digest(sessionCookie);
     const [session]=await query('select 1 from astre.sessions where token=$1 and expires>now()',[token]);
     if(!session) fail(401,'Sign in to manage ASTRE.');
+    if(req.method==='GET' && action==='studio') return reply(res,200,{...await catalog(query,true),demo:!config.live});
+    if(req.method==='GET' && action==='orders') return reply(res,200,{orders:await query('select id,customer,phone,address,zone,items,delivery,total,status,paid,created_at from astre.orders order by created_at desc')});
     if(req.method==='GET' && action==='admin') return reply(res,200,{...await catalog(query,true),
       orders:await query('select id,customer,phone,address,zone,items,delivery,total,status,paid,created_at from astre.orders order by created_at desc'),demo:!config.live});
     if(req.method!=='POST') fail(405,'Use an available store action.');
