@@ -24,6 +24,7 @@ if (!existing.name) {
     update astre.variants set stock=4;
     update astre.settings set inside_fee=70,outside_fee=130;`);
 }
+await db.exec(await readFile('database/media.sql', 'utf8'));
 const mime = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.webp':'image/webp', '.jpg':'image/jpeg' };
 const root = path.resolve('public');
 const server = createServer(async (req,res) => {

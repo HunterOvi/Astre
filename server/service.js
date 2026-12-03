@@ -59,7 +59,7 @@ async function catalog(q,admin) {
   const variants = await q('select v.* from astre.variants v join astre.products p on p.id=v.product ' +
     (admin ? '' : 'where p.published ') + 'order by v.color,case v.size when \'XS\' then 1 when \'S\' then 2 when \'M\' then 3 when \'L\' then 4 when \'XL\' then 5 else 6 end,v.size');
   for (const p of products) p.variants = variants.filter(v => v.product === p.id);
-  const [settings] = await q('select inside_fee,outside_fee from astre.settings where id=1');
+  const [settings] = await q('select inside_fee,outside_fee,media,media_revision from astre.settings where id=1');
   return {products,settings};
 }
 async function saveProduct(q,b) {
@@ -195,6 +195,21 @@ export async function handle(req,res,db,config) {
     } else if(action==='product') result=await db.transaction(q=>saveProduct(q,b));
     else if(action==='order') result=await db.transaction(q=>orderUpdate(q,b));
     else if(action==='upload') result=await upload(query,b);
+    else if(action==='media') {
+      const media = {};
+      for (const section of ['hero','editorial','winter','polo']) {
+        const list = b.media?.[section];
+        requireValue(Array.isArray(list) && list.length <= (section==='editorial' ? 1 : 12),'Check the number of photos.');
+        media[section] = list.map(photo => ({
+          image: imagePath(photo?.image), caption: string(photo?.caption,120,'photo caption',true)
+        }));
+      }
+      const revision = number(b.revision,2147483647,'photo revision');
+      const rows = await query('update astre.settings set media=$1::jsonb, media_revision=media_revision+1 where id=1 and media_revision=$2 returning media_revision',
+        [JSON.stringify(media),revision]);
+      if (!rows.length) fail(409,'Photos changed in another session. Reload before editing again.');
+      result = {revision:rows[0].media_revision};
+    }
     else if(action==='settings') {
       await query('update astre.settings set inside_fee=$1,outside_fee=$2 where id=1',
         [number(b.inside_fee,10000,'Dhaka delivery fee'),number(b.outside_fee,10000,'delivery fee')]); result={ok:true};

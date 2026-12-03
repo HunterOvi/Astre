@@ -1,0 +1,2 @@
+alter table astre.settings add column if not exists media jsonb not null default '{"hero":[{"image":"/assets/winter-desktop.webp","caption":"The olive quarter-zip"},{"image":"/assets/winter-look-small.webp","caption":"The quarter-zip, indoors"}],"editorial":[{"image":"/assets/polo-small.webp","caption":"ASTRE black Signature Polo campaign"}],"winter":[{"image":"/assets/winter-look-small.webp","caption":"Winter layers"}],"polo":[{"image":"/assets/polo-look.webp","caption":"Signature Polos"}]}'::jsonb,
+  add column if not exists media_revision integer not null default 0;

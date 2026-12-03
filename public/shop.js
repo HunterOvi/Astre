@@ -20,20 +20,27 @@ function card(p){
 }
 let campaignTimer;
 function home(){
-  page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div><figure class="hero-visual"><img id="campaign" fetchpriority="high" width="1050" height="1400" sizes="(max-width: 540px) 100vw, 54vw" srcset="/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w" src="/assets/winter-desktop.webp" alt="Olive quarter-zip worn outdoors"><img class="indoor-slide" src="/assets/winter-look-small.webp" alt="Olive quarter-zip worn indoors" aria-hidden="true" fetchpriority="low"><figcaption><span id="slide-title">The olive quarter-zip</span><span class="campaign-controls"><button id="next-look" aria-label="Show next campaign photo"></button></span></figcaption></figure></section>
+  const media = store?.settings.media;
+  const slides = media?.hero || [];
+  const feature = media?.editorial[0];
+  const pictures = slides.map(({image,caption},i) => `<img class="campaign-slide" aria-hidden="${i!==0}"
+    src="${h(image)}" alt="${h(caption || 'Campaign photo')}" fetchpriority="${i===0?'high':'low'}" loading="${i<2?'eager':'lazy'}"
+    ${image==='/assets/winter-desktop.webp'?'srcset="/assets/winter-mobile.webp 600w, /assets/winter-desktop.webp 1050w" sizes="(max-width:540px) 100vw,54vw"':''}>`).join('');
+  page.innerHTML=`<section class="hero"><div class="hero-copy"><span class="kicker">The winter collection</span><h1>Winter, <br><em>in detail.</em></h1><p>Cable-knit textures, stand collars and the polo that started ASTRE.</p><a href="#shop/winter" class="btn">Explore winter knitwear</a></div>${slides.length ? `<figure class="hero-visual">${pictures}<figcaption><span id="slide-title">${h(slides[0].caption)}</span>${slides.length>1?'<button id="next-look" aria-label="Show next campaign photo"></button>':''}</figcaption></figure>` : media ? '' : '<figure class="hero-visual" aria-hidden="true"></figure>'}</section>
     <section class="wrap section"><div class="section-head"><div><p class="kicker">ASTRE selections</p><h2>Shop the Collection</h2></div><a class="underline" href="#shop">View all pieces</a></div><div class="grid" id="home-catalog">${store?.products.slice(0,6).map(card).join('') || (store ? '<p>The collection will be available soon.</p>' : catalogError ? '<p>The collection is temporarily unavailable.</p>' : '<p>Loading the collection…</p>')}</div></section>
-    <section class="editorial"><img src="/assets/polo-small.webp" alt="ASTRE black Signature Polo campaign" loading="lazy"><div><p class="kicker">Signature Polos</p><h2>The original polo.</h2><p>ASTRE began with the polo. See the textured black style that opened our first collection.</p><a class="underline" href="#lookbook/polo">View the campaign</a></div></section>`;
-  const figure = page.querySelector('.hero-visual');
-  const outdoor = $('#campaign'), indoor = figure.querySelector('.indoor-slide');
+    <section class="editorial">${feature ? `<img src="${h(feature.image)}" alt="${h(feature.caption)}" loading="lazy">` : ''}<div><p class="kicker">Signature Polos</p><h2>The original polo.</h2><p>ASTRE began with the polo. See the textured black style that opened our first collection.</p><a class="underline" href="#lookbook/polo">View the campaign</a></div></section>`;
+  if (slides.length < 2) return;
+  let current = 0;
+  const images = page.querySelectorAll('.campaign-slide');
   const paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function nextPhoto() {
-    const showIndoor = !figure.classList.contains('show-indoor');
-    const target = showIndoor ? indoor : outdoor;
-    if (!target.complete || !target.naturalWidth) return;
-    figure.classList.toggle('show-indoor', showIndoor);
-    indoor.setAttribute('aria-hidden', String(!showIndoor));
-    outdoor.setAttribute('aria-hidden', String(showIndoor));
-    $('#slide-title').textContent = showIndoor ? 'The quarter-zip, indoors' : 'The olive quarter-zip';
+    const next = (current + 1) % slides.length;
+    images[next].loading = 'eager';
+    if (!images[next].complete || !images[next].naturalWidth) return;
+    images[current].setAttribute('aria-hidden','true');
+    images[next].setAttribute('aria-hidden','false');
+    $('#slide-title').textContent = slides[next].caption;
+    current = next;
   }
   function schedule() {
     clearInterval(campaignTimer);
@@ -59,7 +66,10 @@ function shop(route){
   refresh();
 }
 function lookbook(polo){
-  page.innerHTML=`<section class="wrap section stack"><p class="kicker">ASTRE campaigns</p><h1 class="page-title">The lookbook</h1><div class="layout"><article class="look-entry"><img class="look-photo" loading="lazy" src="/assets/winter-look-small.webp" alt="Olive quarter-zip with black trousers"><h2>Winter layers</h2><a class="underline" href="#shop/winter">Browse winter knitwear</a></article><article class="look-entry" id="polo-campaign"><img class="look-photo" src="/assets/polo-look.webp" alt="Black ASTRE polo campaign"><h2>Signature Polos</h2><a class="underline" href="#shop/polos">Browse polos</a></article></div></section>`;
+  const entries = [['winter','Winter layers','Browse winter knitwear','#shop/winter'],['polo','Signature Polos','Browse polos','#shop/polos']];
+  const cards = entries.flatMap(([key,title,label,href]) => (store?.settings.media[key] || []).map((photo,i) =>
+    `<article class="look-entry" ${key==='polo' && !i?'id="polo-campaign"':''}><img class="look-photo" src="${h(photo.image)}" alt="${h(photo.caption || title)}" loading="lazy"><h2>${h(photo.caption || title)}</h2><a class="underline" href="${href}">${label}</a></article>`));
+  page.innerHTML=`<section class="wrap section stack"><p class="kicker">ASTRE campaigns</p><h1 class="page-title">The lookbook</h1><div class="layout">${cards.join('') || (store?'New campaigns coming soon.':'Loading campaigns…')}</div></section>`;
   if(polo) requestAnimationFrame(()=>$('#polo-campaign')?.scrollIntoView());
 }
 function product(id,initialColor){
@@ -159,13 +169,12 @@ route();
   try {
     store=await api('catalog');
     $('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';
-    const grid=$('#home-catalog');
-    if(grid) grid.innerHTML=store.products.slice(0,6).map(card).join('') || '<p>The collection will be available soon.</p>';
-    else if(!lastRoute.startsWith('lookbook')) route();
+    route();
   } catch {
     catalogError=true;
     const grid=$('#home-catalog');
     if(grid) grid.textContent='The collection is temporarily unavailable.';
-    else if(!lastRoute.startsWith('lookbook')) route();
+    else if(lastRoute.startsWith('lookbook')) empty('Campaigns unavailable','Please refresh to try again.','#home','Back to home');
+    else route();
   }
 })();

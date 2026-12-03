@@ -111,3 +111,11 @@ footer div a {font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.
 .campaign-controls {display:flex;align-items:center;gap:8px}
 .hero-visual figcaption #pause-look {width:44px;height:44px;font:16px var(--sans)}
 @media(prefers-reduced-motion:no-preference){.hero-visual .indoor-slide {transition:opacity .65s ease-in-out}}
+
+.hero-visual .campaign-slide {position:absolute;inset:0;opacity:0;pointer-events:none}
+.hero-visual .campaign-slide[aria-hidden=false] {opacity:1}
+@media(prefers-reduced-motion:no-preference){.campaign-slide{transition:opacity .65s ease-in-out}}
+.hero:not(:has(.hero-visual)),.editorial:not(:has(img)){display:block}
+.media-editor img{width:88px;height:100px;object-fit:contain;background:var(--paper)}
+.media-editor fieldset{min-width:0;margin:0;border:1px solid var(--line);padding:16px}
+.media-editor legend{padding:0 6px;font-weight:600}
