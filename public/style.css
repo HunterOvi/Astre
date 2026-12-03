@@ -122,7 +122,14 @@ footer div a {font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.
 
 footer #share-store {color:#fffdf5;font:inherit;font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.015em;min-height:44px}
 footer #share-store:hover {text-decoration:underline;text-underline-offset:5px}
-@media(max-width:540px){
-  .mast:has(nav){grid-template-columns:auto 1fr auto;column-gap:6px}
-  .mast:has(nav) .logo{justify-self:center}
+/* Center the wordmark on wide screens and give it a dedicated leading slot on phones. */
+.mast:has(nav) {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.mast:has(nav) .logo {justify-self:center;display:grid;place-items:center;min-height:44px}
+.mast:has(nav) .logo img {display:block;object-position:50% 48%}
+@media(max-width:600px){
+  .mast:has(nav){grid-template-columns:auto minmax(0,1fr) auto;column-gap:clamp(4px,1.4vw,10px);padding-inline:clamp(6px,2vw,12px)}
+  .mast:has(nav) .logo{grid-area:1/1;justify-self:start}
+  .mast:has(nav) .logo img{width:clamp(78px,23vw,124px);height:44px}
+  .mast:has(nav) nav{grid-area:1/2;justify-self:center;gap:clamp(6px,1.8vw,14px)}
+  .mast:has(nav) .bag-link{grid-area:1/3}
 }
