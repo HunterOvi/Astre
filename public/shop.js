@@ -188,7 +188,7 @@ $('#share-store').onclick = async () => {
   const url = 'https://astreofficial.store/' + (publicSection.test(location.hash) ? location.hash : '');
   if (navigator.share) {
     try {
-      await navigator.share({title:'ASTRE | Fashion with Details', url});
+      await navigator.share({title:'ASTRE', url});
       return;
     } catch (error) {
       if (error.name === 'AbortError') return;
@@ -210,7 +210,7 @@ else route();
     const earlyResponse = await window.astreCatalogRequest;
     store=earlyResponse?.ok ? await earlyResponse.json() : await api('catalog');
     delete window.astreCatalogRequest;
-    $('#mode').textContent=store.demo?'Local preview · Sample catalog':'Fashion with Details';
+    $('#mode').textContent=store.demo?'Local preview · Sample catalog':'';
     route();
   } catch {
     catalogError=true;
