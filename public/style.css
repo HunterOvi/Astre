@@ -105,3 +105,9 @@ footer div a {font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.
 .hero-visual figcaption #next-look {width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#202820cc;border:1px solid #fff9;color:#fffdf5}
 #next-look::before {content:"";width:8px;height:8px;border:solid currentColor;border-width:1.5px 1.5px 0 0;transform:translateX(-2px) rotate(45deg)}
 @media(hover:hover){.hero-visual figcaption #next-look:hover{background:#fffdf5;color:#283024}}
+
+.hero-visual .indoor-slide {position:absolute;inset:0;opacity:0;pointer-events:none}
+.hero-visual.show-indoor .indoor-slide {opacity:1}
+.campaign-controls {display:flex;align-items:center;gap:8px}
+.hero-visual figcaption #pause-look {width:44px;height:44px;font:16px var(--sans)}
+@media(prefers-reduced-motion:no-preference){.hero-visual .indoor-slide {transition:opacity .65s ease-in-out}}
