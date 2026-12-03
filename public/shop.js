@@ -183,6 +183,24 @@ page.addEventListener('click',e=>{
   cardEl.querySelectorAll('a').forEach(a=>a.href='#product/'+encodeURIComponent(p.id)+'/'+encodeURIComponent(c));
   cardEl.querySelectorAll('[data-swatch]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
 });
+$('#share-store').onclick = async () => {
+  const publicSection = /^#(?:shop|product|lookbook)(?:\/|$)/;
+  const url = 'https://astreofficial.store/' + (publicSection.test(location.hash) ? location.hash : '');
+  if (navigator.share) {
+    try {
+      await navigator.share({title:'ASTRE | Fashion with Details', url});
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('ASTRE link copied');
+  } catch {
+    window.prompt('Copy this ASTRE link to share', url);
+  }
+};
 let catalogError = false;
 window.addEventListener('hashchange',route);
 if ((!location.hash || location.hash === '#home') && $('#initial-cover')) countBag();
