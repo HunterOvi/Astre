@@ -2,7 +2,7 @@ import postgres from 'postgres';
 
 let connection;
 export function productionDatabase() {
-  if (!process.env.DATABASE_URL || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 14) {
+  if (!process.env.DATABASE_URL) {
     throw new Error('Live configuration is incomplete.');
   }
   connection ??= postgres(process.env.DATABASE_URL, {

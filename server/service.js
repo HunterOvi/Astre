@@ -184,6 +184,9 @@ export async function handle(req,res,db,config) {
       await limit(query,'order:'+digest(ip),40);
       return reply(res,200,await db.transaction(q=>checkout(q,b)));
     }
+    if (config.live && (typeof config.password !== 'string' || config.password.length < 14)) {
+      fail(503,'Admin access needs a production password of at least 14 characters.');
+    }
     if(req.method==='POST' && action==='login') {
       await limit(query,'login:'+digest(ip),15);
       if(typeof b.password!=='string' || !timingSafeEqual(Buffer.from(digest(b.password)),Buffer.from(digest(config.password)))) fail(401,'Incorrect password.');
